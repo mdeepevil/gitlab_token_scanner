@@ -532,6 +532,15 @@ def scan_project(
 
     for token in iter_project_access_tokens(session, config, project_id):
         token_name = str(token.get("name") or "")
+        token_id = token.get("id", "unknown")
+        if token.get("revoked") is True:
+            LOGGER.debug(
+                "Skipping revoked token %r (ID %s) in project %s",
+                _sanitize_field(token_name),
+                token_id,
+                project_id,
+            )
+            continue
         if not matches_suffix(token_name, config.suffixes):
             continue
 
@@ -545,6 +554,13 @@ def scan_project(
                     status="NO_EXPIRY",
                     days_left=None,
                 )
+            )
+            LOGGER.debug(
+                "Matched token %r (ID %s) in project %s: "
+                "expires_at=NO_EXPIRY, status=NO_EXPIRY",
+                _sanitize_field(token_name),
+                token_id,
+                project_id,
             )
             continue
 
@@ -566,6 +582,16 @@ def scan_project(
                 status=_status_for(days_left, config.threshold_days),
                 days_left=days_left,
             )
+        )
+        LOGGER.debug(
+            "Matched token %r (ID %s) in project %s: "
+            "expires_at=%s, days_left=%s, status=%s",
+            _sanitize_field(token_name),
+            token_id,
+            project_id,
+            expires_at,
+            days_left,
+            _status_for(days_left, config.threshold_days),
         )
     return rows, malformed_count
 

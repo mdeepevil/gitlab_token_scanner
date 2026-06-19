@@ -355,6 +355,9 @@ The script:
 
 - uses a persistent `requests.Session`;
 - sends authentication through `PRIVATE-TOKEN`;
+- ignores explicitly revoked historical tokens returned by GitLab;
+- evaluates every non-revoked matching token independently, including `_prod`
+  and `_preprod` tokens belonging to the same project;
 - retries transient network errors;
 - retries HTTP `429`, `500`, `502`, `503`, and `504` responses;
 - honors `Retry-After` for HTTP `429` when GitLab supplies it;
@@ -442,6 +445,8 @@ The tests cover:
 - invalid configuration values;
 - GitLab pagination;
 - expiry classification;
+- independent `_prod` and `_preprod` expiration calculations;
+- filtering of revoked historical tokens;
 - report sorting and field sanitization;
 - HTTP `429` retry behavior.
 
@@ -524,4 +529,3 @@ requests>=2.31.0
 ```
 
 All other functionality uses the Python standard library.
-

@@ -135,6 +135,74 @@ class BehaviorTests(unittest.TestCase):
             ["EXPIRED", "EXPIRING", "VALID", "NO_EXPIRY"],
         )
 
+    def test_prod_and_preprod_are_scanned_independently(self) -> None:
+        tokens = [
+            {
+                "id": 101,
+                "name": "deploy_prod",
+                "expires_at": "2026-06-29",
+                "revoked": False,
+            },
+            {
+                "id": 102,
+                "name": "deploy_preprod",
+                "expires_at": "2026-08-18",
+                "revoked": False,
+            },
+        ]
+        with patch.object(
+            audit, "iter_project_access_tokens", return_value=iter(tokens)
+        ):
+            rows, malformed = audit.scan_project(
+                Mock(),
+                self.config,
+                {"id": 7, "name": "payments"},
+                today=date(2026, 6, 19),
+            )
+
+        self.assertEqual(malformed, 0)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(
+            {row.token_name: row.days_left for row in rows},
+            {"deploy_prod": 10, "deploy_preprod": 60},
+        )
+        self.assertEqual(
+            {row.token_name: row.status for row in rows},
+            {"deploy_prod": "EXPIRING", "deploy_preprod": "VALID"},
+        )
+
+    def test_revoked_historical_tokens_are_ignored(self) -> None:
+        tokens = [
+            {
+                "id": 100,
+                "name": "deploy_prod",
+                "expires_at": "2025-07-04",
+                "revoked": True,
+                "active": False,
+            },
+            {
+                "id": 101,
+                "name": "deploy_prod",
+                "expires_at": "2026-07-01",
+                "revoked": False,
+                "active": True,
+            },
+        ]
+        with patch.object(
+            audit, "iter_project_access_tokens", return_value=iter(tokens)
+        ):
+            rows, malformed = audit.scan_project(
+                Mock(),
+                self.config,
+                {"id": 7, "name": "payments"},
+                today=date(2026, 6, 19),
+            )
+
+        self.assertEqual(malformed, 0)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].token_name, "deploy_prod")
+        self.assertEqual(rows[0].days_left, 12)
+
     def test_report_sorts_and_sanitizes(self) -> None:
         result = audit.ScanResult(
             scanned_projects=2,

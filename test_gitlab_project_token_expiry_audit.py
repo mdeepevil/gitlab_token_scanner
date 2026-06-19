@@ -171,13 +171,20 @@ class BehaviorTests(unittest.TestCase):
             {"deploy_prod": "EXPIRING", "deploy_preprod": "VALID"},
         )
 
-    def test_revoked_historical_tokens_are_ignored(self) -> None:
+    def test_revoked_and_inactive_historical_tokens_are_ignored(self) -> None:
         tokens = [
             {
                 "id": 100,
                 "name": "deploy_prod",
                 "expires_at": "2025-07-04",
                 "revoked": True,
+                "active": False,
+            },
+            {
+                "id": 102,
+                "name": "deploy_preprod",
+                "expires_at": "2025-07-04",
+                "revoked": False,
                 "active": False,
             },
             {

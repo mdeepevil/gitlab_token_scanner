@@ -541,6 +541,15 @@ def scan_project(
                 project_id,
             )
             continue
+        if token.get("active") is False:
+            LOGGER.debug(
+                "Skipping inactive token %r (ID %s) in project %s: expires_at=%s",
+                _sanitize_field(token_name),
+                token_id,
+                project_id,
+                token.get("expires_at") or "NO_EXPIRY",
+            )
+            continue
         if not matches_suffix(token_name, config.suffixes):
             continue
 

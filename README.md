@@ -355,7 +355,7 @@ The script:
 
 - uses a persistent `requests.Session`;
 - sends authentication through `PRIVATE-TOKEN`;
-- ignores explicitly revoked historical tokens returned by GitLab;
+- ignores explicitly revoked or inactive historical tokens returned by GitLab;
 - evaluates every non-revoked matching token independently, including `_prod`
   and `_preprod` tokens belonging to the same project;
 - retries transient network errors;
@@ -446,7 +446,7 @@ The tests cover:
 - GitLab pagination;
 - expiry classification;
 - independent `_prod` and `_preprod` expiration calculations;
-- filtering of revoked historical tokens;
+- filtering of revoked and inactive historical tokens;
 - report sorting and field sanitization;
 - HTTP `429` retry behavior.
 
